@@ -17,6 +17,23 @@ The core promise: **verify every figure, release nothing without human approval.
 
 ---
 
+## ⚠️ For judges: open the backend first, then the website
+
+The backend is hosted on Render's free tier, so it **sleeps after 15 minutes of inactivity** and takes **30–60 seconds** to wake up on the first request. If you open the website first, it may show *"Cannot reach the LedgerLens API"* while the backend is still starting.
+
+**Do this in order:**
+
+1. **Wake the backend first** — open this URL in a browser tab and wait until you see `{"status":"ok", ...}` (refresh once after ~30–60 seconds if needed):
+   - **https://ledgerlens-4t5c.onrender.com/api/health**
+2. **Then open the LedgerLens website** (the deployed frontend link) and use it normally. It talks to the backend above automatically.
+3. If the website was already open before the backend finished waking, wait for the health page to show `ok`, then click **Retry connection** on the banner (or reload the page).
+
+You do **not** need to reopen or redeploy Render each time — the URL is permanent and wakes automatically on the first request. If the backend is already awake, step 1 returns instantly. No login is required. The vendor demo batch (*Load demo batch*) and production demo batch both work offline from your own browser UI against this backend.
+
+*(Running locally instead? Start the backend before the frontend — see [Quickstart](#quickstart).)*
+
+---
+
 ## What it does
 
 ### Vendor Invoice Audit
@@ -313,10 +330,10 @@ A floating **Ask LedgerLens** chat panel is available on every view. It is purel
 
 The frontend is static (`frontend/index.html`, `app.js`, `chat.js`, `styles.css`) and is served separately from the backend. `frontend/index.html` sets:
 
-- `window.API_BASE_URL = 'https://ledgerlens-4t5c.onrender.com'` for hosted/production use.
-- When opened from `localhost`, `127.0.0.1` or `file:`, it defaults to `http://127.0.0.1:8000`; override with `?api=https://your-backend`.
+- `window.API_BASE_URL = 'https://ledgerlens-4t5c.onrender.com'` for hosted/production use. **Before opening the hosted website, open https://ledgerlens-4t5c.onrender.com/api/health once and wait for `{"status":"ok", ...}`** — Render's free backend cold-starts in 30–60 seconds after sleeping.
+- When opened from `localhost`, `127.0.0.1` or `file:`, it defaults to `http://127.0.0.1:8000`; override with `?api=https://your-backend`. On localhost too, **start the backend before opening the website**.
 
-Run it locally with any static server, for example:
+Run it locally with any static server (after the backend is running), for example:
 
 ```bash
 python -m http.server 5500 --directory frontend
@@ -374,13 +391,16 @@ cp .env.example .env
 # 3. Create and seed the database (also runs automatically on backend start)
 python backend/setup_db.py
 
-# 4. Start the backend
+# 4. Start the backend FIRST (leave this terminal running)
 python backend/app.py              # http://127.0.0.1:8000
+# verify it is up: open http://127.0.0.1:8000/api/health
 
 # 5. In another terminal, serve the frontend
 python -m http.server 5500 --directory frontend
 # open http://127.0.0.1:5500/index.html?api=http://127.0.0.1:8000
 ```
+
+**Important:** always open/start the backend before the website. The frontend calls the backend API for every audit, approval, report and memory view, so if the backend is not reachable the website shows a connection banner instead of data. For the hosted version, wake **https://ledgerlens-4t5c.onrender.com/api/health** first (30–60s cold start on Render's free tier), then open the website.
 
 Optional model answers:
 
