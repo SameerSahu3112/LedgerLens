@@ -34,6 +34,7 @@ def _connect_sqlite(db_path: Optional[str] = None) -> sqlite3.Connection:
 
 def _connect_neon() -> Any:
     """Open a Neon Postgres connection using psycopg2 or psycopg."""
+    use_psycopg3 = False
     try:
         import psycopg2
         from psycopg2.extras import RealDictCursor
@@ -41,6 +42,7 @@ def _connect_neon() -> Any:
         try:
             import psycopg as psycopg2
             from psycopg.rows import dict_row
+            use_psycopg3 = True
         except ImportError:
             raise ImportError(
                 "Neon Postgres requires psycopg2 or psycopg3. "
@@ -51,7 +53,10 @@ def _connect_neon() -> Any:
     if not params:
         raise ValueError("DATABASE_URL is not configured for Neon backend")
 
-    conn = psycopg2.connect(**params)
+    if use_psycopg3:
+        conn = psycopg2.connect(**params, row_factory=dict_row)
+    else:
+        conn = psycopg2.connect(**params, cursor_factory=RealDictCursor)
     conn.autocommit = False
     return conn
 

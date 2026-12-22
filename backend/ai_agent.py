@@ -19,13 +19,14 @@ DB_PATH = os.getenv("LEDGERLENS_DB", "data/bank_ledger.db")
 # ---------------------------------------------------------------------------
 CATEGORY_KEYWORDS = {
     "material": [
-        "invoice", "bill", "supply", "raw", "material", "paper", "fabric",
-        "steel", "plastic", "wood", "glass", "chemical", "ingredient",
-        "vendor", "supplier", "purchase", "procurement", "sku", "part",
+        "raw material", "raw", "material", "paper", "fabric", "steel",
+        "plastic", "wood", "glass", "chemical", "ingredient", "vendor",
+        "supplier", "purchase", "procurement", "sku", "part", "ink",
     ],
     "labour": [
         "labour", "labor", "wages", "salary", "payroll", "worker", "employee",
-        "staff", "overtime", "shift", "contract", "manpower", "hr",
+        "staff", "overtime", "shift", "contract labour", "contract labor",
+        "manpower", "hr",
     ],
     "utility": [
         "electricity", "power", "water", "gas", "fuel", "diesel", "petrol",
@@ -35,7 +36,8 @@ CATEGORY_KEYWORDS = {
     "overhead": [
         "rent", "maintenance", "transport", "packaging", "insurance",
         "tax", "license", "permit", "office", "repair", "service charge",
-        "miscellaneous", "admin", "administrative",
+        "miscellaneous", "admin", "administrative", "machinery", "premises",
+        "quarterly", "factory",
     ],
     "sales": [
         "sales", "revenue", "customer", "client", "order", "purchase order",
@@ -105,10 +107,14 @@ class BatchExtractorAgent:
                 extracted_product = candidate
 
         qty_match = re.search(
-            r"(?:qty|quantity|units|pcs|pieces)\s*[:=]\s*(\d+)", text_lower
+            r"(?:qty|quantity|units produced|produced)\s*[:=]?\s*(\d+)", text_lower
         )
         if not qty_match:
-            qty_match = re.search(r"(\d+)\s*(?:units|pcs|pieces)", text_lower)
+            # Only explicit production quantities; do not grab utility meter units.
+            qty_match = re.search(
+                r"(\d+)\s*(?:units produced|units manufactured|pcs produced)",
+                text_lower,
+            )
         extracted_qty = int(qty_match.group(1)) if qty_match else None
 
         batch_match = re.search(
@@ -160,15 +166,25 @@ class PnLCalculatorAgent:
             if cat == "material":
                 material_cost += amount
             elif cat == "labour":
-                reg_h = Decimal(str(e.get("regular_hours", 0)))
-                ot_h = Decimal(str(e.get("overtime_hours", 0)))
-                labour_cost += reg_h * rate + ot_h * rate * PnLCalculatorAgent.OVERTIME_MULTIPLIER
+                reg_h = Decimal(str(e.get("regular_hours", 0) or 0))
+                ot_h = Decimal(str(e.get("overtime_hours", 0) or 0))
+                if reg_h or ot_h or rate:
+                    labour_cost += reg_h * rate + ot_h * rate * PnLCalculatorAgent.OVERTIME_MULTIPLIER
+                else:
+                    labour_cost += amount
             elif cat == "utility":
-                utility_cost += units * rate + Decimal(str(e.get("fixed_charge", 0)))
+                if units or rate:
+                    utility_cost += units * rate + Decimal(str(e.get("fixed_charge", 0) or 0))
+                else:
+                    utility_cost += amount
             elif cat == "overhead":
                 overhead_cost += amount
             elif cat == "sales":
-                revenue += units * rate
+                # Sales documents may carry units_sold/price fields instead of
+                # units/rate. Normalise both shapes without ever using floats.
+                sales_units = Decimal(str(e.get("units", e.get("units_sold", 0)) or 0))
+                sales_rate = Decimal(str(e.get("rate", e.get("price", 0)) or 0))
+                revenue += sales_units * sales_rate
 
         total_cost = material_cost + labour_cost + utility_cost + overhead_cost
 
@@ -225,8 +241,9 @@ class AnomalyDetectorAgent:
             amount = Decimal(str(e.get("amount", 0)))
             units = Decimal(str(e.get("units", 0)))
 
-            # Round-number amount > 1000 (possible estimate)
-            if amount > 1000 and amount == int(amount):
+            # Round-number amount > 1000 on utility/overhead bills (possible estimate).
+            # Sales and material invoices legitimately carry round contract values.
+            if cat in ("utility", "overhead") and amount > 1000 and amount == int(amount):
                 anomalies.append({
                     "agent": AnomalyDetectorAgent.name,
                     "category": cat,

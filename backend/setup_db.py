@@ -325,6 +325,72 @@ def _init_sqlite(cur):
     )
     """)
 
+    # Vendor audit batch lifecycle, proposed actions and append-only audit log
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS audit_batches (
+        batch_id TEXT PRIMARY KEY,
+        source TEXT,
+        source_name TEXT,
+        status TEXT NOT NULL,
+        invoice_count INTEGER NOT NULL DEFAULT 0,
+        flagged_count INTEGER NOT NULL DEFAULT 0,
+        clean_count INTEGER NOT NULL DEFAULT 0,
+        unverified_count INTEGER NOT NULL DEFAULT 0,
+        total_amount REAL NOT NULL DEFAULT 0,
+        summary_json TEXT,
+        activity_json TEXT,
+        agents_json TEXT,
+        pipeline_json TEXT,
+        results_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS proposed_actions (
+        action_key TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL,
+        invoice_id TEXT,
+        vendor TEXT,
+        action TEXT NOT NULL,
+        amount REAL NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'PROPOSED',
+        payload_json TEXT,
+        created_at TEXT NOT NULL,
+        decided_at TEXT
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS audit_log (
+        log_id TEXT PRIMARY KEY,
+        batch_id TEXT,
+        actor TEXT,
+        action TEXT NOT NULL,
+        invoice_id TEXT,
+        vendor TEXT,
+        amount REAL NOT NULL DEFAULT 0,
+        message TEXT,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS production_ai_runs (
+        batch_id TEXT PRIMARY KEY,
+        product TEXT,
+        units_produced INTEGER NOT NULL DEFAULT 0,
+        units_defective INTEGER NOT NULL DEFAULT 0,
+        batch_date TEXT,
+        status TEXT NOT NULL DEFAULT 'AWAITING_APPROVAL',
+        result_json TEXT,
+        activity_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
 
 def _init_neon(cur):
     """Create all tables in Neon Postgres."""
@@ -470,6 +536,72 @@ def _init_neon(cur):
         expected_impact TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'PROPOSED',
         created_at TEXT NOT NULL
+    )
+    """)
+
+    # Vendor audit batch lifecycle, proposed actions and append-only audit log
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS audit_batches (
+        batch_id TEXT PRIMARY KEY,
+        source TEXT,
+        source_name TEXT,
+        status TEXT NOT NULL,
+        invoice_count INTEGER NOT NULL DEFAULT 0,
+        flagged_count INTEGER NOT NULL DEFAULT 0,
+        clean_count INTEGER NOT NULL DEFAULT 0,
+        unverified_count INTEGER NOT NULL DEFAULT 0,
+        total_amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+        summary_json TEXT,
+        activity_json TEXT,
+        agents_json TEXT,
+        pipeline_json TEXT,
+        results_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS proposed_actions (
+        action_key TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL,
+        invoice_id TEXT,
+        vendor TEXT,
+        action TEXT NOT NULL,
+        amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'PROPOSED',
+        payload_json TEXT,
+        created_at TEXT NOT NULL,
+        decided_at TEXT
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS audit_log (
+        log_id TEXT PRIMARY KEY,
+        batch_id TEXT,
+        actor TEXT,
+        action TEXT NOT NULL,
+        invoice_id TEXT,
+        vendor TEXT,
+        amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+        message TEXT,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS production_ai_runs (
+        batch_id TEXT PRIMARY KEY,
+        product TEXT,
+        units_produced INTEGER NOT NULL DEFAULT 0,
+        units_defective INTEGER NOT NULL DEFAULT 0,
+        batch_date TEXT,
+        status TEXT NOT NULL DEFAULT 'AWAITING_APPROVAL',
+        result_json TEXT,
+        activity_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
     )
     """)
 

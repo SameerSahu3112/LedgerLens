@@ -119,7 +119,7 @@ async function sendMessage(prefilled) {
   setTyping(true);
 
   try {
-    const response = await fetch('/api/chat', {
+    const response = await fetch(`${String(window.API_BASE_URL || '').replace(/\/+$/, '')}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -166,7 +166,7 @@ async function refreshProposals() {
   if (!list || !count) return;
 
   try {
-    const response = await fetch('/api/proposals');
+    const response = await fetch(`${String(window.API_BASE_URL || '').replace(/\/+$/, '')}/api/proposals`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const proposals = Array.isArray(data.proposals) ? data.proposals : [];
@@ -274,7 +274,7 @@ function wireChat() {
   });
 
   window.addEventListener('ledgerlens:view-change', (event) => {
-    if (event.detail && event.detail.view === 'approval') refreshProposals();
+    if (event.detail && (event.detail.view === 'approve' || event.detail.view === 'approval')) refreshProposals();
   });
 
   refreshProposals();

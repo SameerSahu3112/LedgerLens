@@ -10,12 +10,16 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 
 from dotenv import load_dotenv
+
+# Load .env before importing local modules so neon_config/db pick up the values.
+load_dotenv()
+
 from google import genai
 from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.cors import CORSMiddleware
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -24,6 +28,17 @@ from db import (
     _is_sqlite, quote_identifier
 )
 from audit_tools import make_batch_id, release_payout, run_audit
+from vendor_ai import (
+    run_vendor_audit,
+    get_batch as get_audit_batch,
+    approve_batch as approve_audit_batch,
+)
+from production_ai import (
+    run_production_analysis,
+    get_production_run,
+    list_production_runs,
+    approve_production_run,
+)
 from chat_service import ChatRequest, answer_chat
 from chat_tools import list_proposals
 from production_tools import (
@@ -45,7 +60,6 @@ from ai_agent import (
 )
 from neon_config import neon_config
 
-load_dotenv()
 mimetypes.add_type("application/zip", ".lottie")
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -124,26 +138,124 @@ async def health(request):
 
 
 async def api_audit(request):
+    """Run the Vendor Invoice Audit AI layer.
+
+    Sources:
+      * "demo"      -> data/demo_invoices.csv (Stitch demo batch)
+      * "csv"       -> uploaded CSV text (saved to data/uploaded_invoices.csv)
+      * "workspace" -> data/invoices.csv (fallback sample batch)
+
+    Every response persists a batch snapshot, proposed actions and audit log.
+    Agents only propose; execution requires POST /api/batches/{id}/approve.
+    """
     ensure_db_initialized()
-    payload = await request.json()
-    source = payload.get("source", "workspace")
-    batch_id = payload.get("batch_id") or make_batch_id()
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
 
-    if source == "csv" and payload.get("csv_text"):
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        csv_path = DATA_DIR / "uploaded_invoices.csv"
-        csv_path.write_text(payload["csv_text"], encoding="utf-8")
-        results = run_audit(str(csv_path), batch_id=batch_id)
-    else:
-        results = run_audit(str(DATA_DIR / "invoices.csv"), batch_id=batch_id)
+    source = (payload.get("source") or "workspace").lower()
+    batch_id = payload.get("batch_id") or (
+        "LL-2026-084" if source == "demo" else make_batch_id()
+    )
 
-    brief, brief_source = generate_cfo_brief(results)
+    try:
+        if source == "demo":
+            csv_path = DATA_DIR / "demo_invoices.csv"
+            if not csv_path.exists():
+                return JSONResponse(
+                    {"error": "Demo batch file data/demo_invoices.csv not found."},
+                    status_code=404,
+                )
+            result = await run_in_threadpool(
+                run_vendor_audit,
+                str(csv_path),
+                None,
+                batch_id,
+                "demo",
+                "demo_invoices_dec2026.csv",
+            )
+        elif source == "csv":
+            csv_text = payload.get("csv_text")
+            if not csv_text or not str(csv_text).strip():
+                return JSONResponse(
+                    {"error": "csv_text is required when source is 'csv'."},
+                    status_code=400,
+                )
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            csv_path = DATA_DIR / "uploaded_invoices.csv"
+            csv_path.write_text(csv_text, encoding="utf-8")
+            result = await run_in_threadpool(
+                run_vendor_audit,
+                str(csv_path),
+                csv_text,
+                batch_id,
+                "csv",
+                payload.get("filename") or "uploaded_invoices.csv",
+            )
+        else:
+            csv_path = DATA_DIR / "invoices.csv"
+            result = await run_in_threadpool(
+                run_vendor_audit,
+                str(csv_path),
+                None,
+                batch_id,
+                "workspace",
+                "invoices.csv",
+            )
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
     return JSONResponse({
-        "results": results,
-        "brief": brief,
-        "brief_source": brief_source,
-        "batch_id": batch_id,
+        **result,
+        "results": result["results"],
+        "brief": result.get("brief"),
+        "brief_source": "python-rule-engine",
+        "batch_id": result["batch_id"],
     })
+
+
+async def api_demo_invoices(request):
+    """Raw CSV text for the Stitch demo batch (used to stage preview client-side)."""
+    ensure_db_initialized()
+    path = DATA_DIR / "demo_invoices.csv"
+    if not path.exists():
+        return JSONResponse(
+            {"error": "Demo batch file data/demo_invoices.csv not found."},
+            status_code=404,
+        )
+    return PlainTextResponse(path.read_text(encoding="utf-8"), media_type="text/csv")
+
+
+async def api_get_batch(request):
+    """Fetch a persisted vendor audit batch with results, actions, and audit log."""
+    ensure_db_initialized()
+    batch_id = request.path_params.get("batch_id")
+    batch = await run_in_threadpool(get_audit_batch, batch_id)
+    if not batch:
+        return JSONResponse(
+            {"error": f"Batch {batch_id} not found"}, status_code=404
+        )
+    return JSONResponse(batch)
+
+
+async def api_approve_batch(request):
+    """Human approval gate: only runs when batch status is AWAITING_APPROVAL."""
+    ensure_db_initialized()
+    batch_id = request.path_params.get("batch_id")
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+
+    status, body = await run_in_threadpool(
+        approve_audit_batch,
+        batch_id,
+        payload.get("approved_keys"),
+        payload.get("rejected_keys"),
+        payload.get("actor") or "Finance Lead (Human)",
+    )
+    return JSONResponse(body, status_code=status)
 
 
 async def api_approve(request):
@@ -200,10 +312,16 @@ async def api_vendors(request):
             conn,
             "SELECT vendor_name, past_flags, last_issue FROM vendor_memory ORDER BY past_flags DESC, vendor_name ASC",
         )
-        rows = [
-            {"vendor_name": r[0], "past_flags": r[1], "last_issue": r[2]}
-            for r in cur.fetchall()
-        ]
+        rows = []
+        for r in cur.fetchall():
+            past = int(r[1] or 0)
+            rows.append({
+                "vendor_name": r[0],
+                "past_flags": past,
+                "last_issue": r[2],
+                "risk_level": "High" if past >= 2 else ("Medium" if past == 1 else "Low"),
+                "repeat_offender": past >= 2,
+            })
     return JSONResponse({"vendors": rows})
 
 
@@ -574,130 +692,68 @@ async def api_ai_extract_batch(request):
 
 
 async def api_ai_analyze_production(request):
-    """AI agent full analysis pipeline using named agents.
+    """Run the distinct Production Audit AI layer (5 agents + persistence).
 
-    Pipeline:
-      1. Document Categorizer Agent → classifies each bill
-      2. Batch Extractor Agent      → extracts batch details
-      3. P&L Calculator Agent       → computes P&L in Python (never LLM)
-      4. Anomaly Detector Agent     → flags damage control issues
-      5. Reinvestment Proposer Agent → ranks reinvestment options (PROPOSED)
+    Pipeline: REPORTED -> COSTED -> SOLD -> PROFIT_COMPUTED -> INSIGHTS_PROPOSED
+
+    Every run is persisted to production_ai_runs with proposed actions and an
+    audit log. Agents only PROPOSE; decisions require
+    POST /api/production/batches/{id}/approve while status is AWAITING_APPROVAL.
     """
     ensure_db_initialized()
-    import production_tools as pt
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+    try:
+        result = await run_in_threadpool(run_production_analysis, payload)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse(result)
 
-    payload = await request.json()
-    documents = payload.get("documents", [])
-    batch_id = payload.get("batch_id") or f"PB-AI-{uuid.uuid4().hex[:6].upper()}"
-    units_defective = int(payload.get("units_defective", 0) or 0)
 
-    # ========================================================================
-    # AGENT 1: Document Categorizer — classify each uploaded bill
-    # ========================================================================
-    categorized = []
-    for doc in documents:
-        cat_result = DocumentCategorizerAgent.categorize(doc.get("text", ""))
-        categorized.append({
-            **doc,
-            "category": cat_result["category"],
-            "confidence": cat_result["confidence"],
-            "categorization_reason": cat_result["reason"],
-            "agent": cat_result["agent"],
-        })
-
-    # ========================================================================
-    # AGENT 2: Batch Extractor — extract batch details from document text
-    # ========================================================================
-    all_text = " ".join(doc.get("text", "") for doc in documents)
-    batch_details = BatchExtractorAgent.extract(all_text)
-
-    # ========================================================================
-    # AGENT 3: P&L Calculator — compute all figures in Python (never LLM)
-    # ========================================================================
-    pnl = PnLCalculatorAgent.calculate(categorized, {
-        "units_produced": batch_details.get("units_produced") or payload.get("units_produced", 0),
-        "units_defective": units_defective,
-    })
-
-    # ========================================================================
-    # AGENT 4: Anomaly Detector — flag damage control issues
-    # ========================================================================
-    all_entries = []
-    for e in categorized:
-        cat = e.get("category", "").lower()
-        amount = float(e.get("amount", 0))
-        units = float(e.get("units", 0))
-        rate = float(e.get("rate", 0))
-        reg_h = float(e.get("regular_hours", 0))
-        ot_h = float(e.get("overtime_hours", 0))
-        fixed = float(e.get("fixed_charge", 0))
-
-        if cat == "material":
-            all_entries.append({"category": cat, "type": "material", "amount": amount})
-        elif cat == "labour":
-            all_entries.append({
-                "category": cat,
-                "type": "labour",
-                "amount": reg_h * rate + ot_h * rate * 1.5,
-                "regular_hours": reg_h,
-                "overtime_hours": ot_h,
-            })
-        elif cat == "utility":
-            all_entries.append({
-                "category": cat,
-                "type": "utility",
-                "amount": units * rate + fixed,
-                "units": units,
-                "rate": rate,
-            })
-        elif cat == "sales":
-            sales_units = e.get("units_sold", units)
-            sales_rate = e.get("price", rate)
-            all_entries.append({
-                "category": cat,
-                "type": "sales",
-                "amount": sales_units * sales_rate,
-                "units": sales_units,
-                "rate": sales_rate,
-            })
-        elif cat == "overhead":
-            all_entries.append({"category": cat, "type": "overhead", "amount": amount})
-
-    anomalies = AnomalyDetectorAgent.detect(all_entries, {
-        "net_profit": float(pnl["net_profit"]),
-        "margin_percent": float(pnl["margin_percent"]),
-    })
-
-    # ========================================================================
-    # AGENT 5: Reinvestment Proposer — rank options (PROPOSED only)
-    # ========================================================================
-    reinvestment = ReinvestmentProposerAgent.propose(anomalies, {
-        "net_profit": float(pnl["net_profit"]),
-        "margin_percent": float(pnl["margin_percent"]),
-    })
-
+async def api_demo_production(request):
+    """Demo production documents + batch metadata for the Stitch-style stager."""
+    ensure_db_initialized()
     return JSONResponse({
-        "batch_id": batch_id,
-        "agents": [
-            {"name": DocumentCategorizerAgent.name, "role": DocumentCategorizerAgent.role},
-            {"name": BatchExtractorAgent.name, "role": BatchExtractorAgent.role},
-            {"name": PnLCalculatorAgent.name, "role": PnLCalculatorAgent.role},
-            {"name": AnomalyDetectorAgent.name, "role": AnomalyDetectorAgent.role},
-            {"name": ReinvestmentProposerAgent.name, "role": ReinvestmentProposerAgent.role},
-        ],
-        "batch_details": batch_details,
-        "categorized_documents": categorized,
-        "categorization_summary": {
-            "total": len(categorized),
-            "by_category": dict(Counter(c["category"] for c in categorized)),
-        },
-        "pnl": pnl,
-        "anomalies": anomalies,
-        "anomaly_count": len(anomalies),
-        "reinvestment_options": reinvestment,
-        "disclaimer": "Decision aid only. Not a guaranteed return. All figures computed in Python.",
-        "message": "AI analysis complete. Human approval required for any action.",
+        "documents": DEMO_PRODUCTION_DOCUMENTS,
+        "meta": DEMO_BATCH_META,
     })
+
+
+async def api_production_runs(request):
+    ensure_db_initialized()
+    runs = await run_in_threadpool(list_production_runs)
+    return JSONResponse({"runs": runs, "count": len(runs)})
+
+
+async def api_production_run_get(request):
+    ensure_db_initialized()
+    batch_id = request.path_params.get("batch_id")
+    run = await run_in_threadpool(get_production_run, batch_id)
+    if not run:
+        return JSONResponse(
+            {"error": f"Production run {batch_id} not found"}, status_code=404
+        )
+    return JSONResponse(run)
+
+
+async def api_production_run_approve(request):
+    """Human approval gate for a production AI run (AWAITING_APPROVAL only)."""
+    ensure_db_initialized()
+    batch_id = request.path_params.get("batch_id")
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+    status, body = await run_in_threadpool(
+        approve_production_run,
+        batch_id,
+        payload.get("approved_keys"),
+        payload.get("rejected_keys"),
+        payload.get("actor") or "Finance Lead (Human)",
+    )
+    return JSONResponse(body, status_code=status)
 
 
 # ---------------------------------------------------------------------------
@@ -735,6 +791,10 @@ async def api_proposals(request):
 routes = [
     Route("/api/health", health, methods=["GET"]),
     Route("/api/audit", api_audit, methods=["POST"]),
+    Route("/api/demo/invoices", api_demo_invoices, methods=["GET"]),
+    Route("/api/demo/production", api_demo_production, methods=["GET"]),
+    Route("/api/batches/{batch_id}", api_get_batch, methods=["GET"]),
+    Route("/api/batches/{batch_id}/approve", api_approve_batch, methods=["POST"]),
     Route("/api/cfo-brief", api_cfo_brief, methods=["POST"]),
     Route("/api/chat", api_chat, methods=["POST"]),
     Route("/api/proposals", api_proposals, methods=["GET"]),
@@ -748,6 +808,10 @@ routes = [
     Route("/api/production/audit", api_production_audit, methods=["POST"]),
     Route("/api/feedback/analyze", api_feedback_analyze, methods=["POST"]),
     Route("/api/invest/options", api_invest_options, methods=["GET"]),
+    # Production AI run endpoints (distinct layer lifecycle)
+    Route("/api/production/runs", api_production_runs, methods=["GET"]),
+    Route("/api/production/batches/{batch_id}", api_production_run_get, methods=["GET"]),
+    Route("/api/production/batches/{batch_id}/approve", api_production_run_approve, methods=["POST"]),
     # Production lifecycle endpoints (upload -> audit -> approve -> report)
     Route("/api/production/upload", api_production_upload, methods=["POST"]),
     Route("/api/production/approve", api_production_approve, methods=["POST"]),

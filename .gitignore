@@ -1,0 +1,29 @@
+# Secrets — never commit real credentials
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Local databases and uploads
+*.db
+*.sqlite
+backend/data/*.db
+data/uploaded_invoices.csv
+backend/data/uploaded_invoices.csv
+
+# Node / frontend tooling
+node_modules/
+frontend/node_modules/
+
+# OS / editor
+.DS_Store
+*.log

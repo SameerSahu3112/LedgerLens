@@ -3,493 +3,248 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LedgerLens — Invoice Audit & Production Audit</title>
+  <title>LedgerLens — Vendor Invoice Audit &amp; Production Audit</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1F2F57',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#EEF0FF',
+            'on-primary-container': '#071941',
+            'crimson': '#A8182B',
+            'on-crimson': '#FFFFFF',
+            'crimson-hover': '#8C1222',
+            'crimson-container': '#FFEDEC',
+            'on-crimson-container': '#680013',
+            'warm-cream': '#FBF4EE',
+            'surface': '#FBF4EE',
+            'surface-card': '#FFFFFF',
+            'surface-container-low': '#F6F0EA',
+            'surface-container': '#EFE7DF',
+            'surface-container-high': '#E8E1DB',
+            'on-surface': '#1F2F57',
+            'on-surface-variant': '#45464E',
+            'outline': '#75777F',
+            'outline-variant': '#DDD6CE',
+            'clean': '#016D38',
+            'on-clean': '#FFFFFF',
+            'clean-container': '#E3F9EC',
+            'on-clean-container': '#00210D',
+            'error': '#B91D20',
+            'on-error': '#FFFFFF',
+            'error-container': '#FFEDEA',
+            'on-error-container': '#690007',
+            'warning': '#B45309',
+            'on-warning': '#FFFFFF',
+            'warning-container': '#FFEDE3',
+            'on-warning-container': '#4D2600',
+            'policy': '#895200',
+            'on-policy': '#FFFFFF',
+            'policy-container': '#FEF3C7',
+            'on-policy-container': '#451A03',
+            'repeat': '#6D28D9',
+            'on-repeat': '#FFFFFF',
+            'repeat-container': '#F3E8FF',
+            'on-repeat-container': '#250059',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '32px',
+            'page-margin': '32px',
+          },
+          fontFamily: {
+            'display': ['"Inter"', 'sans-serif'],
+            'headline': ['"Inter"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+            'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+          },
+          transitionDuration: {
+            'state-change': '150ms',
+            'surface-enter': '200ms',
+            'surface-exit': '150ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+            'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+          },
+        },
+      },
+    };
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="bg-gray-50 text-gray-900 font-body antialiased">
+<body class="bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col">
 
-    <!-- Header -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-gray-200">
-      <div class="max-w-[1440px] mx-auto px-5 lg:px-page-margin h-16 flex items-center justify-between gap-4">
-        <button type="button" data-nav="landing" class="flex items-center gap-2.5 shrink-0 cursor-pointer text-left">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shadow-sm">
+    <!-- Persistent Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="max-w-[1440px] mx-auto px-4 lg:px-page-margin min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <!-- Brand Mark -->
+        <button type="button" data-nav="upload" class="flex items-center gap-2.5 shrink-0 cursor-pointer text-left">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
           </span>
           <span class="font-headline text-headline-sm text-on-surface tracking-tight">LedgerLens</span>
         </button>
 
-        <nav id="main-nav" aria-label="Main navigation" class="hidden md:flex items-center gap-1">
-          <button type="button" data-nav="landing" class="nav-btn px-3 py-1.5 rounded-full bg-primary text-on-primary transition-all duration-200 cursor-pointer">
-            <span class="font-label text-label-md">Home</span>
-          </button>
-          <button type="button" data-nav="vendor-audit" class="nav-btn px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
-            <span class="font-label text-label-md">Vendor Invoice Audit</span>
-          </button>
-          <button type="button" data-nav="production-audit" class="nav-btn px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
-            <span class="font-label text-label-md">Production Audit</span>
-          </button>
-        </nav>
+        <!-- Center 4-Step Stepper -->
+        <nav id="stepper" aria-label="Audit workflow steps" class="hidden lg:flex items-center gap-1.5"></nav>
 
-        <div class="flex items-center gap-2.5 shrink-0">
-          <span id="batch-id-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums">
-            <span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">tag</span>
-            Batch #LL-2026-084
+        <!-- Right Controls -->
+        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 min-w-0 max-w-full">
+          <!-- Mode Switch: two genuinely different AI layers -->
+          <div id="mode-switch" role="group" aria-label="Audit mode" class="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant"></div>
+
+          <!-- Memory Link -->
+          <button type="button" id="memory-link" data-nav="memory" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+            <span id="memory-link-label" class="font-label text-label-md">Vendor Memory</span>
+          </button>
+
+          <!-- Backend status -->
+          <span id="backend-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant" title="Checking backend connection">
+            <span id="backend-dot" class="w-2 h-2 rounded-full bg-outline" aria-hidden="true"></span>
+            <span id="backend-label" class="font-mono text-mono-sm text-on-surface-variant">Checking…</span>
           </span>
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-outline-variant">
-            <span id="backend-status" class="w-3 h-3 rounded-full bg-red-500"></span>
-            <span id="backend-status-text" class="font-mono text-mono-sm text-on-surface-variant">Backend Disconnected</span>
-          </div>
+
+          <!-- Batch ID -->
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums whitespace-nowrap max-w-full">
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0" aria-hidden="true">tag</span>
+            <span id="batch-id-pill" class="truncate">Batch #LL-2026-084</span>
+          </span>
         </div>
       </div>
     </header>
 
-    <!-- Backend Status Banner -->
-    <div id="backend-status-banner" class="hidden bg-error-container/50 border border-error/30 rounded-lg p-4 mb-6 flex items-start gap-3">
-      <span class="material-symbols-outlined text-[20px] text-error mt-0.5" aria-hidden="true">error</span>
-      <div>
-        <h3 class="font-title text-title-sm text-error">Backend Connection Failed</h3>
-        <p class="font-body text-body-sm text-on-surface-variant">LedgerLens cannot reach the backend API. Please check:</p>
-        <ul class="font-body text-body-sm text-on-surface-variant ml-4 mt-1 list-disc space-y-1">
-          <li>Is the backend server running?</li>
-          <li>Is VITE_API_BASE_URL set correctly in Vercel?</li>
-          <li>Does the backend allow CORS from your frontend domain?</li>
-        </ul>
-        <button onclick="checkBackend()" class="mt-3 px-3 py-1 rounded bg-primary text-on-primary text-xs font-label hover:bg-primary/80 transition-colors cursor-pointer">
-          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">refresh</span> Retry Connection
-        </button>
+    <!-- Backend Offline Banner -->
+    <div id="backend-banner" hidden class="max-w-[1440px] w-full mx-auto px-5 lg:px-page-margin pt-6">
+      <div class="bg-error-container border border-error/30 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-on-error-container">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">error</span>
+          <p class="font-body text-body-sm">Cannot reach the LedgerLens API. Check the backend server or <code class="font-mono text-mono-sm">window.API_BASE_URL</code>.</p>
+        </div>
+        <button type="button" id="retry-backend" class="px-3 py-1.5 rounded bg-surface-card text-primary border border-outline-variant font-label text-label-md hover:bg-surface-container-low cursor-pointer">Retry connection</button>
       </div>
     </div>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-5 lg:px-page-margin pt-8 pb-20">
+    <main id="view-root" class="flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-page-margin pt-8 pb-24"></main>
 
-      <!-- =================================================================== -->
-      <!-- LANDING PAGE                                                        -->
-      <!-- =================================================================== -->
-      <section id="view-landing" data-view="landing" class="view-enter flex flex-col gap-8">
-        <div class="text-center max-w-4xl mx-auto animate-slide-up">
-          <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary-container text-on-primary mb-6 shadow-lg">
-            <span class="material-symbols-outlined text-[32px]" aria-hidden="true">analytics</span>
-          </div>
-          <h1 class="font-headline text-display-lg text-on-surface mb-4">Verify Every Bill.<br>Release Nothing Without Approval.</h1>
-          <p class="font-body text-body-lg text-on-surface-variant max-w-2xl mx-auto mb-8 leading-relaxed">
-            LedgerLens audits vendor invoices and production batches before payment.
-            Verify math, GST, duplicates, policy limits — then compute production cost, P&L, and margin.
-            Human approval required for every payout.
-          </p>
-          <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <button type="button" data-nav="vendor-audit" class="px-6 py-3 rounded-lg bg-crimson text-on-crimson hover:bg-crimson-hover font-label text-label-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt</span>
-              Vendor Invoice Audit
-            </button>
-            <button type="button" data-nav="production-audit" class="px-6 py-3 rounded-lg bg-ai text-on-ai hover:bg-[#115E59] font-label text-label-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">factory</span>
-              Production Audit
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
-          <!-- Vendor Invoice Audit Card -->
-          <article class="bg-surface-card rounded-lg border border-outline-variant p-8 hover:border-primary transition-colors cursor-pointer group" data-nav="vendor-audit">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="w-10 h-10 rounded bg-crimson-container text-on-crimson-container flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt</span>
-              </span>
-              <span class="font-label text-label-xs text-crimson uppercase tracking-wider">Vendor Invoice</span>
-            </div>
-            <h3 class="font-headline text-headline-md text-on-surface mb-3">Vendor Invoice Audit</h3>
-            <p class="font-body text-body-sm text-on-surface-variant mb-6">
-              Upload vendor invoices, verify GST/math, check duplicates against bank ledger,
-              and enforce ₹10,000 policy limits. Human approval required for every payout.
-            </p>
-            <div class="space-y-3">
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-clean" aria-hidden="true">check_circle</span>
-                Math & GST verification
-              </div>
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-error" aria-hidden="true">content_copy</span>
-                Duplicate detection
-              </div>
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-warning" aria-hidden="true">policy</span>
-                Policy limit enforcement
-              </div>
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-repeat" aria-hidden="true">history</span>
-                Vendor repeat-offender history
-              </div>
-            </div>
-          </article>
-
-          <!-- Production Audit Card -->
-          <article class="bg-surface-card rounded-lg border border-outline-variant p-8 hover:border-ai transition-colors cursor-pointer group" data-nav="production-audit">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="w-10 h-10 rounded bg-ai-container text-on-ai-container flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">factory</span>
-              </span>
-              <span class="font-label text-label-xs text-ai uppercase tracking-wider">Production Audit</span>
-            </div>
-            <h3 class="font-headline text-headline-md text-on-surface mb-3">Production Audit & P&L</h3>
-            <p class="font-body text-body-sm text-on-surface-variant mb-6">
-              AI agent categorizes bills, extracts batch details, computes cost/P&L,
-              detects anomalies, and proposes reinvestment. Human approval required.
-            </p>
-            <div class="space-y-3">
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-ai" aria-hidden="true">smart_toy</span>
-                AI auto-categorization
-              </div>
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-clean" aria-hidden="true">description</span>
-                Batch detail extraction
-              </div>
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-error" aria-hidden="true">warning</span>
-                Anomaly detection & damage control
-              </div>
-              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-clean" aria-hidden="true">trending_up</span>
-                Profit & Loss computation
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- =================================================================== -->
-      <!-- VENDOR INVOICE AUDIT - UPLOAD                                      -->
-      <!-- =================================================================== -->
-      <section id="view-vendor-audit" data-view="vendor-audit" hidden class="view-enter flex flex-col gap-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-on-surface">Vendor Invoice Audit</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Check vendor bills before payment — math, GST, duplicates, policy limits.</p>
-          </div>
-          <button type="button" data-nav="landing" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-surface-card text-primary border border-outline-variant hover:bg-surface-container-low font-label text-label-lg transition-colors cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-            Back to Home
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Left: Upload -->
-          <div class="lg:col-span-7 flex flex-col gap-6">
-            <div class="bg-surface-card rounded-lg border border-outline-variant p-7 shadow-[0_2px_10px_rgba(31,47,87,0.05)]">
-              <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 class="font-headline text-headline-md text-on-surface">Batch Details</h2>
-                  <p class="font-body text-body-sm text-on-surface-variant">Configure your audit batch parameters.</p>
-                </div>
-                <span id="vendor-batch-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums">
-                  <span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">tag</span>
-                  Draft
-                </span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="flex flex-col gap-2">
-                  <label class="font-label text-label-sm text-on-surface-variant">Batch ID</label>
-                  <input id="vendor-batch-id" type="text" value="LL-2026-084" class="px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none">
-                </div>
-                <div class="flex flex-col gap-2">
-                  <label class="font-label text-label-sm text-on-surface-variant">Product</label>
-                  <input id="vendor-product" type="text" value="Vendor Invoice Batch" class="px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none">
-                </div>
-                <div class="flex flex-col gap-2">
-                  <label class="font-label text-label-sm text-on-surface-variant">Batch Date</label>
-                  <input id="vendor-batch-date" type="date" value="2026-12-10" class="px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none">
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-              <header class="flex items-center justify-between gap-2">
-                <h2 class="font-headline text-headline-sm text-on-surface">Invoice Items</h2>
-                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">folder</span>
-              </header>
-              <p class="font-body text-body-sm text-on-surface-variant">Select invoices from bank_ledger:</p>
-              <div id="vendor-material-list" class="flex flex-col gap-2 max-h-48 overflow-y-auto border border-outline-variant rounded p-3 bg-surface">
-                <!-- Populated dynamically -->
-              </div>
-              <div class="flex flex-wrap items-end gap-2 pt-2">
-                <input id="vendor-material-invoice" type="text" placeholder="Invoice ID (e.g. INV-100)" class="flex-1 px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none">
-                <input id="vendor-material-amount" type="number" placeholder="Amount" class="w-32 px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none">
-                <button id="add-material-btn" type="button" class="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container text-on-primary-container transition-colors cursor-pointer">Add</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Audit Actions -->
-          <div class="lg:col-span-5 flex flex-col gap-6">
-            <div class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-              <header class="flex items-center justify-between gap-2">
-                <h2 class="font-headline text-headline-sm text-on-surface">Vendor Invoices</h2>
-                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">receipt</span>
-              </header>
-              <div id="vendor-list" class="flex flex-col gap-2 max-h-48 overflow-y-auto border border-outline-variant rounded p-3 bg-surface">
-                <!-- Populated dynamically -->
-              </div>
-            </div>
-
-            <div class="mt-6 flex justify-end">
-              <button id="run-vendor-audit-btn" type="button" class="cta-pulse inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-crimson text-on-crimson hover:bg-crimson-hover shadow-sm cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
-                <span class="font-label text-label-lg">Run Audit</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Results -->
-        <div id="vendor-results-section" hidden class="mt-8">
-          <h2 class="font-headline text-headline-md text-on-surface mb-4">Audit Results</h2>
-          <div id="vendor-results-content"></div>
-        </div>
-      </section>
-
-      <!-- =================================================================== -->
-      <!-- PRODUCTION AUDIT - UPLOAD                                          -->
-      <!-- =================================================================== -->
-      <section id="view-production-audit" data-view="production-audit" hidden class="view-enter flex flex-col gap-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-on-surface">Production Audit</h1>
-            <p class="font-body text-body-md text-on-surface-variant">AI agent checks bills, computes P&L, finds anomalies.</p>
-          </div>
-          <button type="button" data-nav="landing" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-surface-card text-primary border border-outline-variant hover:bg-surface-container-low font-label text-label-lg transition-colors cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-            Back to Home
-          </button>
-        </div>
-
-        <!-- AI Agent Status Banner -->
-        <div class="bg-ai-container/50 border border-ai/30 rounded-lg p-4 mb-6 flex items-start gap-3">
-          <span class="material-symbols-outlined text-[24px] text-ai mt-0.5" aria-hidden="true">smart_toy</span>
-          <div>
-            <h3 class="font-title text-title-sm text-ai mb-1">AI Agent Active</h3>
-            <p class="font-body text-body-sm text-on-surface-variant">
-              The AI agent will auto-categorize bills, extract batch details,
-              compute P&L, and flag anomalies for your review.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Left: Upload -->
-          <div class="lg:col-span-7 flex flex-col gap-6">
-            <div class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-6">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="font-headline text-headline-md text-on-surface">Upload Production Bills</h2>
-                <span class="material-symbols-outlined text-[20px] text-ai" aria-hidden="true">upload</span>
-              </div>
-              <p class="font-body text-body-sm text-on-surface-variant">
-                Upload bills. The AI agent will categorize entries,
-                extract batch details, and prepare the cost breakdown.
-              </p>
-
-              <label id="prod-csv-dropzone" for="prod-csv-file-input" class="flex flex-col items-center justify-center text-center border-2 border-dashed border-outline-variant hover:border-ai bg-surface-container-low/40 rounded-lg px-6 py-10 cursor-pointer transition-all duration-state-change group">
-                <input id="prod-csv-file-input" type="file" accept=".csv,.txt" class="sr-only">
-                <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-ai-container text-on-ai-container mb-4 shadow-sm group-hover:bg-ai group-hover:text-on-ai transition-colors">
-                  <span class="material-symbols-outlined text-[26px]" aria-hidden="true">description</span>
-                </span>
-                <span id="prod-dropzone-title" class="font-headline text-headline-md text-on-surface mb-1">Drop bills here</span>
-                <span id="prod-dropzone-subtitle" class="font-body text-body-sm text-on-surface-variant mb-2">
-                  CSV, TXT, or pasted bill text
-                </span>
-                <p class="font-body text-body-xs text-on-surface-variant">
-                  AI will categorize: material, labour, utility, overhead, sales
-                </p>
-              </label>
-
-              <div id="prod-staged-preview" hidden class="mt-4 rounded-md border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-3">
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5">
-                    <span class="material-symbols-outlined text-[20px] text-ai" aria-hidden="true">smart_toy</span>
-                    <div>
-                      <p id="prod-staged-filename" class="font-title text-title-md text-on-surface">production_bills_dec2026.csv</p>
-                      <p id="prod-staged-summary" class="font-body text-body-sm text-on-surface-variant tabular-nums">0 documents · AI categorization pending</p>
-                    </div>
-                  </div>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ai-container text-on-ai-container font-label text-label-md">
-                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span> AI Ready
-                  </span>
-                </div>
-              </div>
-
-              <div class="mt-6 flex flex-wrap items-center gap-2.5">
-                <button id="load-demo-prod-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-card text-primary border border-outline-variant hover:bg-surface-container-low transition-colors cursor-pointer">
-                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dataset</span>
-                  <span class="font-label text-label-lg">Load Demo Production</span>
-                </button>
-                <button id="ai-run-btn" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-ai text-on-ai hover:bg-[#115E59] shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all">
-                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
-                  <span class="font-label text-label-lg">Run AI Analysis</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- AI Results -->
-            <div id="ai-results-section" hidden class="flex flex-col gap-4">
-              <div class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-                <div class="flex items-center justify-between gap-2">
-                  <h2 class="font-headline text-headline-sm text-on-surface">AI Categorization</h2>
-                  <span id="ai-doc-count" class="font-mono text-mono-sm text-on-surface-variant">0 documents</span>
-                </div>
-                <div id="ai-categorization-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <!-- Populated dynamically -->
-                </div>
-              </div>
-
-              <div class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-                <div class="flex items-center justify-between gap-2">
-                  <h2 class="font-headline text-headline-sm text-on-surface">Batch Details (AI Extracted)</h2>
-                </div>
-                <div id="ai-batch-details" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <!-- Populated dynamically -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: P&L + Anomalies + Reinvestment -->
-            <div class="lg:col-span-5 flex flex-col gap-6">
-              <div id="ai-pnl-section" hidden class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-                <h2 class="font-headline text-headline-sm text-on-surface">Profit & Loss</h2>
-                <div class="grid grid-cols-2 gap-4">
-                  <article class="p-3 rounded-md border border-outline-variant bg-surface-container-low/40">
-                    <span class="font-label text-label-sm text-on-surface-variant">Revenue</span>
-                    <p class="font-title text-title-sm text-on-surface tabular-nums" id="pnl-revenue">₹0</p>
-                  </article>
-                  <article class="p-3 rounded-md border border-outline-variant bg-warning-container/40">
-                    <span class="font-label text-label-sm text-on-surface-variant">Total Cost</span>
-                    <p class="font-title text-title-sm text-on-surface tabular-nums" id="pnl-cost">₹0</p>
-                  </article>
-                  <article class="p-3 rounded-md border border-outline-variant bg-surface-container-low/40">
-                    <span class="font-label text-label-sm text-on-surface-variant">Net Profit / Loss</span>
-                    <p class="font-title text-title-sm text-on-surface tabular-nums" id="pnl-net">₹0</p>
-                  </article>
-                  <article class="p-3 rounded-md border border-outline-variant bg-surface-container-low/40">
-                    <span class="font-label text-label-sm text-on-surface-variant">Margin %</span>
-                    <p class="font-title text-title-sm text-on-surface tabular-nums" id="pnl-margin">0%</p>
-                  </article>
-                </div>
-              </div>
-
-              <div id="ai-anomaly-section" hidden class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-                <div class="flex items-center justify-between gap-2">
-                  <h2 class="font-headline text-headline-sm text-on-surface">Anomaly Detection (Damage Control)</h2>
-                  <span id="ai-anomaly-count" class="font-mono text-mono-sm text-on-surface-variant">0 flags</span>
-                </div>
-                <ul id="ai-anomaly-list" class="space-y-2">
-                  <!-- Populated dynamically -->
-                </ul>
-              </div>
-
-              <div id="ai-reinvest-section" hidden class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-                <div class="flex items-center justify-between gap-2">
-                  <h2 class="font-headline text-headline-sm text-on-surface">Reinvestment Options</h2>
-                  <span class="font-body text-body-xs text-on-policy-container policy-container" style="background:rgba(137,82,0,0.1);padding:2px 8px;border-radius:6px">Decision aid only. Not a guaranteed return.</span>
-                </div>
-                <div id="ai-reinvest-list" class="space-y-2">
-                  <!-- Populated dynamically -->
-                </div>
-              </div>
-
-              <div id="ai-approval-section" hidden class="bg-surface-card rounded-lg border border-outline-variant p-6 shadow-[0_2px_10px_rgba(31,47,87,0.05)] flex flex-col gap-4">
-                <h2 class="font-headline text-headline-sm text-on-surface">Human Approval</h2>
-                <p class="font-body text-body-sm text-on-surface-variant">Review AI analysis above. Approve to lock costs and proceed to report.</p>
-                <div class="flex flex-col sm:flex-row gap-3">
-                  <button id="ai-approve-btn" type="button" class="px-4 py-2.5 rounded bg-clean text-on-clean hover:bg-clean-container text-on-clean-container font-label text-label-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
-                    Approve Costs
-                  </button>
-                  <button id="ai-reject-btn" type="button" class="px-4 py-2.5 rounded bg-error text-on-error hover:bg-error-container text-on-error-container font-label text-label-lg transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
-                    Reject
-                  </button>
-                </div>
-              </div>
-
-              <!-- Production Report -->
-              <div id="prod-report-section" hidden class="mt-8">
-                <h2 class="font-headline text-headline-md text-on-surface mb-4">Production P&L Report</h2>
-                <div id="prod-report-content"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- Ask LedgerLens Chat -->
-    <button id="chat-launcher" type="button" aria-controls="chat-panel" aria-expanded="false"
-      class="chat-launcher inline-flex items-center gap-2 px-4 py-3 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(31,47,87,0.24)] hover:bg-on-primary-container transition-colors cursor-pointer">
-      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">forum</span>
-      <span class="chat-launcher-text font-label text-label-lg">Ask LedgerLens</span>
-    </button>
-
-    <aside id="chat-panel" class="chat-panel" hidden aria-labelledby="chat-title">
-      <header class="chat-header">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shrink-0">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
-          </span>
-          <div class="min-w-0">
-            <h2 id="chat-title" class="font-headline text-headline-sm text-on-surface truncate">Ask LedgerLens</h2>
-            <p class="font-body text-body-sm text-on-surface-variant truncate">Read-only helper · bills, vendors, payments, flags</p>
-          </div>
-        </div>
-        <button id="chat-close" type="button" aria-label="Close chat" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low cursor-pointer shrink-0">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
-        </button>
-      </header>
-
-      <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
-        <div class="chat-intro">
-          <p class="font-body text-body-md text-on-surface">Ask about a bill, vendor, payment, flag or the next loan EMI.</p>
-          <p class="font-body text-body-sm text-on-surface-variant mt-1">I can propose actions for your approval.</p>
-        </div>
-      </div>
-
-      <div id="chat-suggestions" class="chat-suggestions" aria-label="Suggested questions">
-        <button type="button" data-chat-suggestion="Why was this flagged?" class="chat-chip">Why was this flagged?</button>
-        <button type="button" data-chat-suggestion="What's pending?" class="chat-chip">What's pending?</button>
-        <button type="button" data-chat-suggestion="Next EMI?" class="chat-chip">Next EMI?</button>
-      </div>
-
-      <form id="chat-form" class="chat-form">
-        <label for="chat-input" class="sr-only">Ask LedgerLens</label>
-        <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Ask about a bill, vendor or payment…" class="chat-input"></textarea>
-        <button id="chat-send" type="submit" aria-label="Send question" class="chat-send inline-flex items-center justify-center w-10 h-10 rounded-md bg-crimson text-on-crimson hover:bg-crimson-hover cursor-pointer shrink-0">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
-        </button>
-      </form>
-    </aside>
-
-    <!-- Toast -->
-    <div id="toast-container" hidden class="fixed bottom-6 right-6 z-50">
+    <!-- Toast Notification -->
+    <div id="toast-container" hidden class="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-50 max-w-[calc(100vw-2rem)]">
       <div role="status" aria-live="polite" class="inline-flex items-center gap-3 px-4 py-3 rounded-md bg-surface-card border border-outline-variant shadow-[0_8px_24px_rgba(31,47,87,0.12)] text-on-surface">
         <span id="toast-icon" class="material-symbols-outlined text-[20px] text-clean" aria-hidden="true">check_circle</span>
-        <span id="toast-message" class="font-body text-body-md">Notification</span>
-        <button id="toast-close" type="button" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+        <span id="toast-message" class="font-body text-body-md"></span>
+        <button id="toast-close" type="button" aria-label="Dismiss feedback" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
         </button>
       </div>
     </div>
 
+    <!-- Ask LedgerLens (read-only chat helper) -->
+    <button id="chat-launcher" type="button" aria-expanded="false" aria-controls="chat-panel" class="fixed bottom-6 left-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(31,47,87,0.25)] hover:bg-primary/90 transition-colors cursor-pointer">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
+      <span class="font-label text-label-lg">Ask LedgerLens</span>
+    </button>
+
+    <section id="chat-panel" hidden aria-label="Ask LedgerLens" class="fixed bottom-24 left-6 z-40 w-[min(420px,calc(100vw-2rem))] max-h-[min(680px,calc(100vh-8rem))] bg-surface-card rounded-lg border border-outline-variant shadow-[0_12px_32px_rgba(31,47,87,0.18)] flex flex-col overflow-hidden">
+      <header class="flex items-center justify-between gap-3 px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>
+          </span>
+          <div class="min-w-0">
+            <p class="font-title text-title-md text-on-surface">Ask LedgerLens</p>
+            <p class="font-body text-body-sm text-on-surface-variant">Read-only helper · never moves money</p>
+          </div>
+        </div>
+        <button id="chat-close" type="button" aria-label="Close chat" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="chat-messages" class="chat-messages flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+        <div class="chat-row assistant">
+          <div class="chat-bubble assistant">Hi! I can explain any invoice, vendor, payment, flag or P&amp;L figure from stored data. I never invent numbers or move money.</div>
+        </div>
+      </div>
+
+      <div id="chat-suggestions" class="flex flex-wrap gap-2 px-4 pb-3">
+        <button type="button" data-chat-suggestion="Why was this flagged?" class="chat-suggestion">Why was this flagged?</button>
+        <button type="button" data-chat-suggestion="What's pending?" class="chat-suggestion">What's pending?</button>
+        <button type="button" data-chat-suggestion="Next EMI?" class="chat-suggestion">Next EMI?</button>
+      </div>
+
+      <div class="px-4 pb-3 border-t border-outline-variant pt-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="font-label text-label-md text-on-surface-variant">Chat payment proposals</p>
+          <span id="chat-proposals-count" class="font-mono text-mono-sm text-on-surface-variant">0 waiting</span>
+        </div>
+        <div id="chat-proposals-list" class="flex flex-col gap-2 max-h-28 overflow-y-auto">
+          <p class="font-body text-body-sm text-on-surface-variant">No proposals from chat yet.</p>
+        </div>
+      </div>
+
+      <form id="chat-form" class="flex items-center gap-2 px-4 py-3 border-t border-outline-variant bg-surface-container-low">
+        <input id="chat-input" type="text" autocomplete="off" placeholder="Ask about a bill, vendor, or payment…" class="flex-1 rounded-md border-outline-variant bg-surface-card text-body-md text-on-surface focus:border-primary focus:ring-primary">
+        <button id="chat-send" type="submit" aria-label="Send message" class="inline-flex items-center justify-center w-10 h-10 rounded bg-crimson text-on-crimson hover:bg-crimson-hover shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+        </button>
+      </form>
+    </section>
+
   </div>
 
-  <!-- API Configuration -->
+  <!-- API base: Vercel/production points at Render; local dev defaults to local backend unless ?api= is set. -->
   <script>
-    // Set VITE_API_BASE_URL in Vercel env vars, or edit directly below:
     window.API_BASE_URL = 'https://ledgerlens-4t5c.onrender.com';
+    if (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      var apiOverride = new URLSearchParams(window.location.search).get('api');
+      window.API_BASE_URL = apiOverride || 'http://127.0.0.1:8000';
+    }
   </script>
-  <script type="module" src="./app.js"></script>
-  <script type="module" src="./chat.js"></script>
+  <script src="./app.js"></script>
+  <script src="./chat.js"></script>
 </body>
 </html>

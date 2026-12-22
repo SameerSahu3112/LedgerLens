@@ -342,12 +342,13 @@ def list_pending():
     settled = [b for b in bills if b["invoice_id"] in paid]
     pending = [b for b in bills if b["invoice_id"] not in paid]
 
-    # Only payments dated on/after the snapshot date are "new since the audit";
-    # an older payment means the bill was already a duplicate.
-    snapshot_date = (bills[0].get("created_at") or "")[:10] if bills else ""
+    # A bill that was clean (READY_FOR_APPROVAL) at audit time and is now in
+    # bank_ledger was paid after the audit snapshot. Duplicates were already
+    # FLAGGED at snapshot time. Comparing audit status avoids clock/date skew
+    # between a stored snapshot and a recorded payment date.
     settled_since = [
         b for b in settled
-        if paid[b["invoice_id"]].get("paid_date") and paid[b["invoice_id"]]["paid_date"] >= snapshot_date
+        if b.get("status") == "READY_FOR_APPROVAL"
     ]
 
     flagged = [b for b in pending if b["status"] == "FLAGGED"]

@@ -12,6 +12,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Point every module at an isolated database before they are imported.
 TEST_DB = str(Path(tempfile.mkdtemp(prefix="ledgerlens-test-")) / "test.db")
 os.environ["LEDGERLENS_DB"] = TEST_DB
+# Tests always run against isolated SQLite, even if a local .env selects Neon.
+os.environ["DB_BACKEND"] = "sqlite"
 
 # Force the deterministic fallback: port 9 is closed, so Ollama is "down".
 os.environ["OLLAMA_BASE_URL"] = "http://127.0.0.1:9"
